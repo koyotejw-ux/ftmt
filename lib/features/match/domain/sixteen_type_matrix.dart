@@ -53,9 +53,10 @@ class SixteenTypeMatrix {
       dynamicTitle = AppI18n.tr('golden_pair_title', region);
       description = AppI18n.tr('golden_pair_desc', region);
     } else {
-      // Calculate letter matching balance
+      // Calculate letter matching balance (safely handles any input length)
       int matchLetters = 0;
-      for (int i = 0; i < 4; i++) {
+      final minLen = typeA.length < typeB.length ? typeA.length : typeB.length;
+      for (int i = 0; i < minLen && i < 4; i++) {
         if (typeA[i] == typeB[i]) matchLetters++;
       }
       if (matchLetters == 3) {
