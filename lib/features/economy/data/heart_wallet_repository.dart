@@ -71,5 +71,6 @@ class HeartWalletRepository {
   /// Unlock Lifetime No-Ads
   Future<void> unlockNoAds() async {
     await _prefs.setBool(_keyNoAdsLifetime, true);
+    _heartStreamController.add(hearts);
   }
 }

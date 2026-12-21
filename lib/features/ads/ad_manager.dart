@@ -8,20 +8,138 @@ class AdManager {
   static final AdManager instance = AdManager._();
   AdManager._();
 
-  DateTime? _lastInterstitialShownTime;
+  // Cooldowns & expiration policies (BM-balanced UX protection)
   static const Duration _interstitialCooldown = Duration(minutes: 3);
-  bool _isInitialized = false;
+  static const Duration _appOpenCooldown = Duration(minutes: 4);
+  static const Duration _appOpenMaxCacheDuration = Duration(hours: 4);
 
-  /// Initialize Google Mobile Ads SDK
-  Future<void> initialize() async {
-    if (_isInitialized) return;
+  DateTime? _lastInterstitialShownTime;
+  DateTime? _lastAppOpenShownTime;
+  DateTime? _appOpenLoadedTime;
+
+  bool _isInitialized = false;
+  bool _isShowingFullscreenAd = false;
+
+  // Preloaded ad instances for zero-latency display
+  AppOpenAd? _appOpenAd;
+  bool _isLoadingAppOpen = false;
+
+  InterstitialAd? _interstitialAd;
+  bool _isLoadingInterstitial = false;
+
+  RewardedAd? _rewardedAd;
+  bool _isLoadingRewarded = false;
+
+  RewardedInterstitialAd? _rewardedInterstitialAd;
+  bool _isLoadingRewardedInterstitial = false;
+
+  /// Initialize Google Mobile Ads SDK and warm up ad slots according to BM status
+  Future<void> initialize({bool isNoAds = false}) async {
+    if (_isInitialized || !AdConstants.isSupportedPlatform) return;
     try {
       await MobileAds.instance.initialize();
       _isInitialized = true;
+
+      // Preload high-value slots in background
+      preloadRewardedAd();
+      preloadRewardedInterstitialAd();
+      if (!isNoAds) {
+        preloadAppOpenAd();
+        preloadInterstitialAd();
+      }
     } catch (e) {
       debugPrint('[AdManager] MobileAds initialize failed: $e');
     }
   }
+
+  /// Mark fullscreen ad state (also useful to suppress App Open during IAP sheets)
+  void setExternalModalActive(bool active) {
+    _isShowingFullscreenAd = active;
+  }
+
+  // =========================================================================
+  // 1. APP OPEN AD (앱 오프닝 광고) - Cold start & Foreground resume
+  // =========================================================================
+
+  bool get _isAppOpenAdFresh {
+    if (_appOpenAd == null || _appOpenLoadedTime == null) return false;
+    return DateTime.now().difference(_appOpenLoadedTime!) < _appOpenMaxCacheDuration;
+  }
+
+  bool canShowAppOpen(bool isNoAds) {
+    if (isNoAds || !AdConstants.isSupportedPlatform || _isShowingFullscreenAd) return false;
+    if (_lastAppOpenShownTime == null) return true;
+    return DateTime.now().difference(_lastAppOpenShownTime!) >= _appOpenCooldown;
+  }
+
+  void preloadAppOpenAd() {
+    if (!AdConstants.isSupportedPlatform || _isLoadingAppOpen || _isAppOpenAdFresh) return;
+    _isLoadingAppOpen = true;
+
+    AppOpenAd.load(
+      adUnitId: AdConstants.appOpenAdUnitId,
+      request: const AdRequest(),
+      adLoadCallback: AppOpenAdLoadCallback(
+        onAdLoaded: (ad) {
+          _appOpenAd?.dispose();
+          _appOpenAd = ad;
+          _appOpenLoadedTime = DateTime.now();
+          _isLoadingAppOpen = false;
+        },
+        onAdFailedToLoad: (error) {
+          _isLoadingAppOpen = false;
+          debugPrint('[AdManager] AppOpenAd failed to load: $error');
+        },
+      ),
+    );
+  }
+
+  /// Show App Open Ad if cached, fresh, and outside cooldown. Non-blocking if unavailable.
+  Future<void> showAppOpenAdIfAvailable({required bool isNoAds}) async {
+    if (!canShowAppOpen(isNoAds)) return;
+
+    if (!_isAppOpenAdFresh) {
+      _appOpenAd?.dispose();
+      _appOpenAd = null;
+      preloadAppOpenAd();
+      return;
+    }
+
+    final ad = _appOpenAd!;
+    _appOpenAd = null;
+    _isShowingFullscreenAd = true;
+    _lastAppOpenShownTime = DateTime.now();
+
+    final completer = Completer<void>();
+    ad.fullScreenContentCallback = FullScreenContentCallback(
+      onAdDismissedFullScreenContent: (ad) {
+        ad.dispose();
+        _isShowingFullscreenAd = false;
+        preloadAppOpenAd();
+        if (!completer.isCompleted) completer.complete();
+      },
+      onAdFailedToShowFullScreenContent: (ad, error) {
+        ad.dispose();
+        _isShowingFullscreenAd = false;
+        preloadAppOpenAd();
+        if (!completer.isCompleted) completer.complete();
+      },
+    );
+
+    try {
+      await ad.show();
+    } catch (e) {
+      debugPrint('[AdManager] AppOpenAd show error: $e');
+      _isShowingFullscreenAd = false;
+      if (!completer.isCompleted) completer.complete();
+    }
+
+    await completer.future;
+  }
+
+  // =========================================================================
+  // 2. INTERSTITIAL AD (전면 광고) - Deep Reading / Match transition (3m cooldown)
+  // =========================================================================
 
   /// Check if interstitial ad is ready under 3-minute cooldown policy
   bool canShowInterstitial(bool isNoAds) {
@@ -30,7 +148,27 @@ class AdManager {
     return DateTime.now().difference(_lastInterstitialShownTime!) >= _interstitialCooldown;
   }
 
-  /// Trigger real AdMob interstitial ad with fallback
+  void preloadInterstitialAd() {
+    if (!AdConstants.isSupportedPlatform || _isLoadingInterstitial || _interstitialAd != null) return;
+    _isLoadingInterstitial = true;
+
+    InterstitialAd.load(
+      adUnitId: AdConstants.interstitialAdUnitId,
+      request: const AdRequest(),
+      adLoadCallback: InterstitialAdLoadCallback(
+        onAdLoaded: (ad) {
+          _interstitialAd = ad;
+          _isLoadingInterstitial = false;
+        },
+        onAdFailedToLoad: (error) {
+          _isLoadingInterstitial = false;
+          debugPrint('[AdManager] Interstitial preload failed: $error');
+        },
+      ),
+    );
+  }
+
+  /// Trigger real AdMob interstitial ad (preloaded first) with graceful fallback
   Future<void> showInterstitialAd(
     BuildContext context, {
     required VoidCallback onComplete,
@@ -43,26 +181,57 @@ class AdManager {
     }
 
     _lastInterstitialShownTime = DateTime.now();
+
+    if (!AdConstants.isSupportedPlatform) {
+      if (context.mounted) {
+        await showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (ctx) => _SimulatedInterstitialDialog(region: region),
+        );
+      }
+      onComplete();
+      return;
+    }
+
     final completer = Completer<void>();
 
+    void presentAd(InterstitialAd ad) {
+      _isShowingFullscreenAd = true;
+      ad.fullScreenContentCallback = FullScreenContentCallback(
+        onAdDismissedFullScreenContent: (ad) {
+          ad.dispose();
+          _isShowingFullscreenAd = false;
+          preloadInterstitialAd();
+          if (!completer.isCompleted) completer.complete();
+        },
+        onAdFailedToShowFullScreenContent: (ad, error) {
+          ad.dispose();
+          _isShowingFullscreenAd = false;
+          preloadInterstitialAd();
+          if (!completer.isCompleted) completer.complete();
+        },
+      );
+      ad.show();
+    }
+
+    // 1. Instant show if preloaded
+    if (_interstitialAd != null) {
+      final ad = _interstitialAd!;
+      _interstitialAd = null;
+      presentAd(ad);
+      await completer.future;
+      onComplete();
+      return;
+    }
+
+    // 2. Load on-demand if not yet preloaded
     try {
       await InterstitialAd.load(
         adUnitId: AdConstants.interstitialAdUnitId,
         request: const AdRequest(),
         adLoadCallback: InterstitialAdLoadCallback(
-          onAdLoaded: (ad) {
-            ad.fullScreenContentCallback = FullScreenContentCallback(
-              onAdDismissedFullScreenContent: (ad) {
-                ad.dispose();
-                if (!completer.isCompleted) completer.complete();
-              },
-              onAdFailedToShowFullScreenContent: (ad, error) {
-                ad.dispose();
-                if (!completer.isCompleted) completer.complete();
-              },
-            );
-            ad.show();
-          },
+          onAdLoaded: presentAd,
           onAdFailedToLoad: (error) async {
             debugPrint('[AdManager] Interstitial failed to load: $error. Falling back to dialog.');
             if (context.mounted) {
@@ -92,33 +261,85 @@ class AdManager {
     onComplete();
   }
 
-  /// Show Rewarded Ad: attempts real AdMob Rewarded Video first, falls back gracefully
+  // =========================================================================
+  // 3. REWARDED AD (보상형 광고) - Free Heart Charging (+2 Hearts)
+  // =========================================================================
+
+  void preloadRewardedAd() {
+    if (!AdConstants.isSupportedPlatform || _isLoadingRewarded || _rewardedAd != null) return;
+    _isLoadingRewarded = true;
+
+    RewardedAd.load(
+      adUnitId: AdConstants.rewardedAdUnitId,
+      request: const AdRequest(),
+      rewardedAdLoadCallback: RewardedAdLoadCallback(
+        onAdLoaded: (ad) {
+          _rewardedAd = ad;
+          _isLoadingRewarded = false;
+        },
+        onAdFailedToLoad: (error) {
+          _isLoadingRewarded = false;
+          debugPrint('[AdManager] RewardedAd preload failed: $error');
+        },
+      ),
+    );
+  }
+
+  /// Show Rewarded Ad: uses preloaded AdMob Rewarded Video first, falls back gracefully
   Future<bool> showRewardedAd(BuildContext context, {SupportedRegion? region}) async {
+    if (!AdConstants.isSupportedPlatform) {
+      if (context.mounted) {
+        final result = await showDialog<bool>(
+          context: context,
+          barrierDismissible: false,
+          builder: (ctx) => _SimulatedRewardedDialog(region: region),
+        );
+        return result ?? false;
+      }
+      return false;
+    }
+
     final completer = Completer<bool>();
     bool rewardEarned = false;
 
+    void presentAd(RewardedAd ad) {
+      _isShowingFullscreenAd = true;
+      ad.fullScreenContentCallback = FullScreenContentCallback(
+        onAdDismissedFullScreenContent: (ad) {
+          ad.dispose();
+          _isShowingFullscreenAd = false;
+          preloadRewardedAd();
+          if (!completer.isCompleted) completer.complete(rewardEarned);
+        },
+        onAdFailedToShowFullScreenContent: (ad, error) {
+          ad.dispose();
+          _isShowingFullscreenAd = false;
+          preloadRewardedAd();
+          if (!completer.isCompleted) completer.complete(false);
+        },
+      );
+      ad.show(
+        onUserEarnedReward: (AdWithoutView ad, RewardItem reward) {
+          rewardEarned = true;
+        },
+      );
+    }
+
+    // 1. Instant show if preloaded
+    if (_rewardedAd != null) {
+      final ad = _rewardedAd!;
+      _rewardedAd = null;
+      presentAd(ad);
+      return await completer.future;
+    }
+
+    // 2. On-demand load
     try {
       await RewardedAd.load(
         adUnitId: AdConstants.rewardedAdUnitId,
         request: const AdRequest(),
         rewardedAdLoadCallback: RewardedAdLoadCallback(
-          onAdLoaded: (ad) {
-            ad.fullScreenContentCallback = FullScreenContentCallback(
-              onAdDismissedFullScreenContent: (ad) {
-                ad.dispose();
-                if (!completer.isCompleted) completer.complete(rewardEarned);
-              },
-              onAdFailedToShowFullScreenContent: (ad, error) {
-                ad.dispose();
-                if (!completer.isCompleted) completer.complete(false);
-              },
-            );
-            ad.show(
-              onUserEarnedReward: (AdWithoutView ad, RewardItem reward) {
-                rewardEarned = true;
-              },
-            );
-          },
+          onAdLoaded: presentAd,
           onAdFailedToLoad: (error) async {
             debugPrint('[AdManager] RewardedAd failed to load: $error. Falling back to dialog.');
             if (context.mounted) {
@@ -143,6 +364,106 @@ class AdManager {
           builder: (ctx) => _SimulatedRewardedDialog(region: region),
         );
         if (!completer.isCompleted) completer.complete(result ?? false);
+      } else {
+        if (!completer.isCompleted) completer.complete(false);
+      }
+    }
+
+    return await completer.future;
+  }
+
+  // =========================================================================
+  // 4. REWARDED INTERSTITIAL AD (보상형 전면 광고) - In-Flow Secret Key Unlock
+  // =========================================================================
+
+  void preloadRewardedInterstitialAd() {
+    if (!AdConstants.isSupportedPlatform ||
+        _isLoadingRewardedInterstitial ||
+        _rewardedInterstitialAd != null) {
+      return;
+    }
+    _isLoadingRewardedInterstitial = true;
+
+    RewardedInterstitialAd.load(
+      adUnitId: AdConstants.rewardedInterstitialAdUnitId,
+      request: const AdRequest(),
+      rewardedInterstitialAdLoadCallback: RewardedInterstitialAdLoadCallback(
+        onAdLoaded: (ad) {
+          _rewardedInterstitialAd = ad;
+          _isLoadingRewardedInterstitial = false;
+        },
+        onAdFailedToLoad: (error) {
+          _isLoadingRewardedInterstitial = false;
+          debugPrint('[AdManager] RewardedInterstitialAd preload failed: $error');
+        },
+      ),
+    );
+  }
+
+  /// Show Rewarded Interstitial Ad for seamless in-flow secret content unlocks.
+  /// Cascades to standard RewardedAd if Rewarded Interstitial has no fill.
+  Future<bool> showRewardedInterstitialAd(BuildContext context, {SupportedRegion? region}) async {
+    if (!AdConstants.isSupportedPlatform) {
+      return showRewardedAd(context, region: region);
+    }
+
+    final completer = Completer<bool>();
+    bool rewardEarned = false;
+
+    void presentAd(RewardedInterstitialAd ad) {
+      _isShowingFullscreenAd = true;
+      ad.fullScreenContentCallback = FullScreenContentCallback(
+        onAdDismissedFullScreenContent: (ad) {
+          ad.dispose();
+          _isShowingFullscreenAd = false;
+          preloadRewardedInterstitialAd();
+          if (!completer.isCompleted) completer.complete(rewardEarned);
+        },
+        onAdFailedToShowFullScreenContent: (ad, error) {
+          ad.dispose();
+          _isShowingFullscreenAd = false;
+          preloadRewardedInterstitialAd();
+          if (!completer.isCompleted) completer.complete(false);
+        },
+      );
+      ad.show(
+        onUserEarnedReward: (AdWithoutView ad, RewardItem reward) {
+          rewardEarned = true;
+        },
+      );
+    }
+
+    // 1. Instant show if preloaded
+    if (_rewardedInterstitialAd != null) {
+      final ad = _rewardedInterstitialAd!;
+      _rewardedInterstitialAd = null;
+      presentAd(ad);
+      return await completer.future;
+    }
+
+    // 2. On-demand load, cascading to RewardedAd on failure
+    try {
+      await RewardedInterstitialAd.load(
+        adUnitId: AdConstants.rewardedInterstitialAdUnitId,
+        request: const AdRequest(),
+        rewardedInterstitialAdLoadCallback: RewardedInterstitialAdLoadCallback(
+          onAdLoaded: presentAd,
+          onAdFailedToLoad: (error) async {
+            debugPrint('[AdManager] RewardedInterstitialAd failed: $error. Cascading to RewardedAd.');
+            if (context.mounted) {
+              final result = await showRewardedAd(context, region: region);
+              if (!completer.isCompleted) completer.complete(result);
+            } else {
+              if (!completer.isCompleted) completer.complete(false);
+            }
+          },
+        ),
+      );
+    } catch (e) {
+      debugPrint('[AdManager] RewardedInterstitialAd error: $e');
+      if (context.mounted) {
+        final result = await showRewardedAd(context, region: region);
+        if (!completer.isCompleted) completer.complete(result);
       } else {
         if (!completer.isCompleted) completer.complete(false);
       }

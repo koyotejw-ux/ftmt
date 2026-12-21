@@ -7,7 +7,7 @@ import '../../../core/localization/app_i18n.dart';
 import '../../../core/localization/geo_detector.dart';
 import '../../../core/theme/glass_box.dart';
 import '../../../core/theme/space_navy_theme.dart';
-import '../../ads/ad_banner_widget.dart';
+import '../../ads/ad_native_widget.dart';
 import '../../ads/ad_manager.dart';
 import '../../economy/data/heart_wallet_repository.dart';
 import '../../economy/presentation/heart_shop_bottom_sheet.dart';
@@ -315,7 +315,7 @@ class _FortuneDetailScreenState extends State<FortuneDetailScreen> {
             _buildSecretVipCard(transit),
             const SizedBox(height: 20),
             if (wallet != null)
-              AdBannerWidget(
+              AdNativeWidget(
                 wallet: wallet!,
                 currentRegion: region,
                 margin: EdgeInsets.zero,
@@ -787,7 +787,7 @@ class _FortuneDetailScreenState extends State<FortuneDetailScreen> {
                         ),
                         onPressed: () async {
                           final messenger = ScaffoldMessenger.of(context);
-                          final rewarded = await AdManager.instance.showRewardedAd(context, region: region);
+                          final rewarded = await AdManager.instance.showRewardedInterstitialAd(context, region: region);
                           if (rewarded) {
                             if (wallet != null) {
                               await wallet!.addHearts(1);

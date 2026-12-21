@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/localization/app_i18n.dart';
 import '../../../core/localization/geo_detector.dart';
 import '../../../core/theme/space_navy_theme.dart';
+import '../../ads/ad_manager.dart';
 import '../data/iap_service.dart';
 
 /// Shared In-App Purchase actions and Restore Purchases button for shop views.
@@ -11,13 +12,20 @@ class IapShopActions {
     required String productId,
     required SupportedRegion currentRegion,
   }) async {
-    final launched = await IapService.instance.buyProduct(productId);
-    if (!launched && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppI18n.tr('iap_unavailable_snack', currentRegion)),
-        ),
-      );
+    AdManager.instance.setExternalModalActive(true);
+    try {
+      final launched = await IapService.instance.buyProduct(productId);
+      if (!launched && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppI18n.tr('iap_unavailable_snack', currentRegion)),
+          ),
+        );
+      }
+    } finally {
+      Future.delayed(const Duration(seconds: 3), () {
+        AdManager.instance.setExternalModalActive(false);
+      });
     }
   }
 

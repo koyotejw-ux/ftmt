@@ -329,7 +329,7 @@ class _MatchDeepReportSheetState extends State<MatchDeepReportSheet> {
                                     ),
                                     onPressed: () async {
                                       final messenger = ScaffoldMessenger.of(context);
-                                      final rewarded = await AdManager.instance.showRewardedAd(context, region: region);
+                                      final rewarded = await AdManager.instance.showRewardedInterstitialAd(context, region: region);
                                       if (rewarded) {
                                         if (widget.wallet != null) {
                                           await widget.wallet!.addHearts(1);

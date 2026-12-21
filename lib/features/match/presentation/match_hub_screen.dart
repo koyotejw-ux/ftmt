@@ -13,7 +13,7 @@ import '../../profile/presentation/profile_edit_dialog.dart';
 import '../domain/sixteen_type_matrix.dart';
 import '../domain/match_item_engine.dart';
 import '../../ads/ad_manager.dart';
-import '../../ads/ad_banner_widget.dart';
+import '../../ads/ad_native_widget.dart';
 import 'radar_chart_view.dart';
 import 'story_share_widget.dart';
 import 'widgets/match_deep_report_sheet.dart';
@@ -889,7 +889,7 @@ class _MatchHubScreenState extends State<MatchHubScreen>
             ),
           ],
           const SizedBox(height: 16),
-          AdBannerWidget(
+          AdNativeWidget(
             wallet: widget.wallet,
             currentRegion: widget.currentRegion,
             margin: EdgeInsets.zero,

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../../core/constants/ad_constants.dart';
@@ -9,7 +10,7 @@ import '../economy/presentation/heart_shop_bottom_sheet.dart';
 
 /// High-End AdMob Banner Widget:
 /// Displays real Google AdMob Banner when available,
-/// with instant native sponsored VIP fallback and auto-hide when ad-free.
+/// with instant native sponsored VIP fallback and reactive auto-hide when ad-free.
 class AdBannerWidget extends StatefulWidget {
   final HeartWalletRepository wallet;
   final SupportedRegion currentRegion;
@@ -29,15 +30,26 @@ class AdBannerWidget extends StatefulWidget {
 class _AdBannerWidgetState extends State<AdBannerWidget> {
   BannerAd? _bannerAd;
   bool _isAdLoaded = false;
+  StreamSubscription<int>? _walletSub;
 
   @override
   void initState() {
     super.initState();
+    _walletSub = widget.wallet.heartStream.listen((_) {
+      if (!mounted) return;
+      if (widget.wallet.hasNoAds && _bannerAd != null) {
+        _bannerAd?.dispose();
+        _bannerAd = null;
+        setState(() => _isAdLoaded = false);
+      } else {
+        setState(() {});
+      }
+    });
     _loadAd();
   }
 
   void _loadAd() {
-    if (widget.wallet.hasNoAds) return;
+    if (widget.wallet.hasNoAds || !AdConstants.isSupportedPlatform) return;
 
     try {
       _bannerAd = BannerAd(
@@ -46,8 +58,10 @@ class _AdBannerWidgetState extends State<AdBannerWidget> {
         size: AdSize.banner,
         listener: BannerAdListener(
           onAdLoaded: (ad) {
-            if (mounted) {
+            if (mounted && !widget.wallet.hasNoAds) {
               setState(() => _isAdLoaded = true);
+            } else {
+              ad.dispose();
             }
           },
           onAdFailedToLoad: (ad, error) {
@@ -64,6 +78,7 @@ class _AdBannerWidgetState extends State<AdBannerWidget> {
 
   @override
   void dispose() {
+    _walletSub?.cancel();
     _bannerAd?.dispose();
     super.dispose();
   }

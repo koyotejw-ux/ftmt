@@ -30,7 +30,7 @@ void main() async {
   final profileRepo = await UserProfileRepository.create();
 
   // Initialize Google Mobile Ads & Google Play In-App Billing
-  await AdManager.instance.initialize();
+  await AdManager.instance.initialize(isNoAds: wallet.hasNoAds);
   await IapService.instance.initialize(wallet);
 
   runApp(FortuneMatchApp(wallet: wallet, profileRepo: profileRepo));
@@ -46,14 +46,36 @@ class FortuneMatchApp extends StatefulWidget {
   State<FortuneMatchApp> createState() => _FortuneMatchAppState();
 }
 
-class _FortuneMatchAppState extends State<FortuneMatchApp> {
+class _FortuneMatchAppState extends State<FortuneMatchApp> with WidgetsBindingObserver {
   late SupportedRegion _currentRegion;
+  bool _hasPassedColdStart = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     // Auto-detect country based on device locale
     _currentRegion = GeoDetector.detectRegion();
+    // Show App Open ad smoothly after splash cross-fade if ready (non-VIP only)
+    Future.delayed(const Duration(milliseconds: 1200), () {
+      _hasPassedColdStart = true;
+      if (mounted) {
+        AdManager.instance.showAppOpenAdIfAvailable(isNoAds: widget.wallet.hasNoAds);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _hasPassedColdStart) {
+      AdManager.instance.showAppOpenAdIfAvailable(isNoAds: widget.wallet.hasNoAds);
+    }
   }
 
   @override
