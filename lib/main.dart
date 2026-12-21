@@ -29,9 +29,10 @@ void main() async {
   final wallet = await HeartWalletRepository.create();
   final profileRepo = await UserProfileRepository.create();
 
-  // Initialize Google Mobile Ads & Google Play In-App Billing
-  await AdManager.instance.initialize(isNoAds: wallet.hasNoAds);
-  await IapService.instance.initialize(wallet);
+  // Initialize Google Mobile Ads & Google Play In-App Billing in parallel
+  // so Flutter draws FortuneSplashScreen immediately without native splash delay.
+  unawaited(AdManager.instance.initialize(isNoAds: wallet.hasNoAds));
+  unawaited(IapService.instance.initialize(wallet));
 
   runApp(FortuneMatchApp(wallet: wallet, profileRepo: profileRepo));
 }
