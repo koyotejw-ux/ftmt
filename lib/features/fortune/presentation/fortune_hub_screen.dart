@@ -37,6 +37,8 @@ class _FortuneHubScreenState extends State<FortuneHubScreen> {
   late DateTime _selectedBirth;
   String? _selectedCity;
   String? _selectedPersonName;
+  bool _isTarotSheetOpen = false;
+  bool _isBirthSheetOpen = false;
 
   @override
   void initState() {
@@ -106,6 +108,8 @@ class _FortuneHubScreenState extends State<FortuneHubScreen> {
   }
 
   void _openTarotFlow() {
+    if (_isTarotSheetOpen) return;
+    _isTarotSheetOpen = true;
     showModalBottomSheet(
       context: context,
       useRootNavigator: false,
@@ -130,7 +134,7 @@ class _FortuneHubScreenState extends State<FortuneHubScreen> {
           ),
         );
       },
-    );
+    ).whenComplete(() => _isTarotSheetOpen = false);
   }
 
   Future<void> _analyzeFortuneWithAd({
@@ -190,6 +194,10 @@ class _FortuneHubScreenState extends State<FortuneHubScreen> {
   }
 
   void _showBirthInputSheet(FortuneSubMenu menu) {
+    if (_isBirthSheetOpen) return;
+    _isBirthSheetOpen = true;
+    bool showVaultInline = false;
+
     showModalBottomSheet(
       context: context,
       useRootNavigator: false,
@@ -239,22 +247,20 @@ class _FortuneHubScreenState extends State<FortuneHubScreen> {
                         ),
                         InkWell(
                           onTap: () {
+                            Navigator.of(ctx).pop();
                             ProfileEditDialog.show(
-                              context,
+                              this.context,
                               initialProfile: widget.profileRepo.profile,
                               region: widget.currentRegion,
                               onSaved: (p) async {
                                 await widget.profileRepo.saveProfile(p);
-                                setSheetState(() {
-                                  _selectedBirth = p.birthDateTime;
-                                  _selectedCity = p.city;
-                                  _selectedPersonName = p.name;
-                                });
-                                setState(() {
-                                  _selectedBirth = p.birthDateTime;
-                                  _selectedCity = p.city;
-                                  _selectedPersonName = p.name;
-                                });
+                                if (mounted) {
+                                  setState(() {
+                                    _selectedBirth = p.birthDateTime;
+                                    _selectedCity = p.city;
+                                    _selectedPersonName = p.name;
+                                  });
+                                }
                               },
                             );
                           },
@@ -340,111 +346,11 @@ class _FortuneHubScreenState extends State<FortuneHubScreen> {
                           onTap: () {
                             final vault = widget.profileRepo.getSavedVaultProfiles();
                             if (vault.isNotEmpty) {
-                              showModalBottomSheet(
-                                context: context,
-                                backgroundColor: const Color(0xFF0D1224),
-                                shape: const RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-                                ),
-                                builder: (vaultCtx) => SafeArea(
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(20),
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                          children: [
-                                            Text(
-                                              widget.currentRegion == SupportedRegion.korea
-                                                  ? '운세를 볼 인연 선택'
-                                                  : 'Select Person for Reading',
-                                              style: const TextStyle(color: SpaceNavyTheme.goldChampagne, fontSize: 16, fontWeight: FontWeight.bold),
-                                            ),
-                                            IconButton(
-                                              icon: const Icon(Icons.close, color: Colors.white70, size: 20),
-                                              onPressed: () => Navigator.of(vaultCtx).pop(),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 12),
-                                        ...vault.map((p) => ListTile(
-                                              tileColor: Colors.white.withValues(alpha: 0.05),
-                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                              leading: const Icon(Icons.person, color: Color(0xFF00E5FF)),
-                                              title: Text(p.localizedName(widget.currentRegion), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                                              subtitle: Text(
-                                                '${p.birthDateTime.year}.${p.birthDateTime.month.toString().padLeft(2, '0')}.${p.birthDateTime.day.toString().padLeft(2, '0')} · ${p.city}',
-                                                style: const TextStyle(color: Color(0xFF9AA7C7), fontSize: 12),
-                                              ),
-                                              onTap: () {
-                                                Navigator.of(vaultCtx).pop();
-                                                setSheetState(() {
-                                                  _selectedBirth = p.birthDateTime;
-                                                  _selectedCity = p.city;
-                                                  _selectedPersonName = p.name;
-                                                });
-                                                setState(() {
-                                                  _selectedBirth = p.birthDateTime;
-                                                  _selectedCity = p.city;
-                                                  _selectedPersonName = p.name;
-                                                });
-                                              },
-                                            )),
-                                        const SizedBox(height: 10),
-                                        ListTile(
-                                          tileColor: SpaceNavyTheme.goldChampagne.withValues(alpha: 0.1),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(12),
-                                            side: const BorderSide(color: SpaceNavyTheme.goldBorder),
-                                          ),
-                                          leading: const Icon(Icons.person_add_alt_1, color: SpaceNavyTheme.goldChampagne),
-                                          title: Text(
-                                            widget.currentRegion == SupportedRegion.korea
-                                                ? '+ 새로운 인연 직접 등록하기'
-                                                : '+ Register New Person with Guide',
-                                            style: const TextStyle(color: SpaceNavyTheme.goldChampagne, fontWeight: FontWeight.bold),
-                                          ),
-                                          onTap: () {
-                                            Navigator.of(vaultCtx).pop();
-                                            ProfileEditDialog.show(
-                                              context,
-                                              initialProfile: UserProfile(
-                                                name: '',
-                                                birthDateTime: DateTime(2000, 1, 1, 12, 0),
-                                                city: _getCitiesForRegion(widget.currentRegion).first,
-                                              ),
-                                              region: widget.currentRegion,
-                                              isForSelf: false,
-                                              title: widget.currentRegion == SupportedRegion.korea
-                                                  ? '✦ 인연(상대방) 정보 등록 가이드'
-                                                  : '✦ Register Partner Info',
-                                              onSaved: (newPerson) async {
-                                                await widget.profileRepo.addVaultProfile(newPerson);
-                                                setSheetState(() {
-                                                  _selectedBirth = newPerson.birthDateTime;
-                                                  _selectedCity = newPerson.city;
-                                                  _selectedPersonName = newPerson.name;
-                                                });
-                                                setState(() {
-                                                  _selectedBirth = newPerson.birthDateTime;
-                                                  _selectedCity = newPerson.city;
-                                                  _selectedPersonName = newPerson.name;
-                                                });
-                                              },
-                                            );
-                                          },
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              );
+                              setSheetState(() => showVaultInline = !showVaultInline);
                             } else {
-                              // Vault empty: Open guide dialog directly to add a real person
+                              Navigator.of(ctx).pop();
                               ProfileEditDialog.show(
-                                context,
+                                this.context,
                                 initialProfile: UserProfile(
                                   name: '',
                                   birthDateTime: DateTime(2000, 1, 1, 12, 0),
@@ -457,16 +363,13 @@ class _FortuneHubScreenState extends State<FortuneHubScreen> {
                                     : '✦ Register Partner Info',
                                 onSaved: (p) async {
                                   await widget.profileRepo.addVaultProfile(p);
-                                  setSheetState(() {
-                                    _selectedBirth = p.birthDateTime;
-                                    _selectedCity = p.city;
-                                    _selectedPersonName = p.name;
-                                  });
-                                  setState(() {
-                                    _selectedBirth = p.birthDateTime;
-                                    _selectedCity = p.city;
-                                    _selectedPersonName = p.name;
-                                  });
+                                  if (mounted) {
+                                    setState(() {
+                                      _selectedBirth = p.birthDateTime;
+                                      _selectedCity = p.city;
+                                      _selectedPersonName = p.name;
+                                    });
+                                  }
                                 },
                               );
                             }
@@ -536,6 +439,89 @@ class _FortuneHubScreenState extends State<FortuneHubScreen> {
                         }
                       },
                     ),
+                    const SizedBox(height: 16),
+
+                    if (showVaultInline) ...[
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.04),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFF00E5FF).withValues(alpha: 0.35)),
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            ...widget.profileRepo.getSavedVaultProfiles().map(
+                                  (p) => ListTile(
+                                    dense: true,
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+                                    leading: const Icon(Icons.person, color: Color(0xFF00E5FF), size: 18),
+                                    title: Text(
+                                      p.localizedName(widget.currentRegion),
+                                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                                    ),
+                                    subtitle: Text(
+                                      '${p.birthDateTime.year}.${p.birthDateTime.month.toString().padLeft(2, '0')}.${p.birthDateTime.day.toString().padLeft(2, '0')} · ${p.city}',
+                                      style: const TextStyle(color: Color(0xFF9AA7C7), fontSize: 11),
+                                    ),
+                                    onTap: () {
+                                      setSheetState(() {
+                                        _selectedBirth = p.birthDateTime;
+                                        _selectedCity = p.city;
+                                        _selectedPersonName = p.name;
+                                        showVaultInline = false;
+                                      });
+                                      setState(() {
+                                        _selectedBirth = p.birthDateTime;
+                                        _selectedCity = p.city;
+                                        _selectedPersonName = p.name;
+                                      });
+                                    },
+                                  ),
+                                ),
+                            ListTile(
+                              dense: true,
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+                              leading: const Icon(Icons.person_add_alt_1, color: SpaceNavyTheme.goldChampagne, size: 18),
+                              title: Text(
+                                widget.currentRegion == SupportedRegion.korea
+                                    ? '+ 새로운 인연 직접 등록하기'
+                                    : '+ Register New Person',
+                                style: const TextStyle(color: SpaceNavyTheme.goldChampagne, fontWeight: FontWeight.bold, fontSize: 12),
+                              ),
+                              onTap: () {
+                                Navigator.of(ctx).pop();
+                                ProfileEditDialog.show(
+                                  this.context,
+                                  initialProfile: UserProfile(
+                                    name: '',
+                                    birthDateTime: DateTime(2000, 1, 1, 12, 0),
+                                    city: _getCitiesForRegion(widget.currentRegion).first,
+                                  ),
+                                  region: widget.currentRegion,
+                                  isForSelf: false,
+                                  title: widget.currentRegion == SupportedRegion.korea
+                                      ? '✦ 인연(상대방) 정보 등록 가이드'
+                                      : '✦ Register Partner Info',
+                                  onSaved: (newPerson) async {
+                                    await widget.profileRepo.addVaultProfile(newPerson);
+                                    if (mounted) {
+                                      setState(() {
+                                        _selectedBirth = newPerson.birthDateTime;
+                                        _selectedCity = newPerson.city;
+                                        _selectedPersonName = newPerson.name;
+                                      });
+                                    }
+                                  },
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 16),
 
                     // Birth Date Picker
@@ -619,7 +605,7 @@ class _FortuneHubScreenState extends State<FortuneHubScreen> {
           },
         );
       },
-    );
+    ).whenComplete(() => _isBirthSheetOpen = false);
   }
 
   @override
@@ -937,7 +923,16 @@ class _FortuneHubScreenState extends State<FortuneHubScreen> {
             ),
           ),
 
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
+
+          // Mid-feed Native Advanced Ad (separated from bottom scaffold Banner)
+          AdNativeWidget(
+            wallet: widget.wallet,
+            currentRegion: widget.currentRegion,
+            margin: EdgeInsets.zero,
+          ),
+
+          const SizedBox(height: 20),
 
           // 3. Dynamic Sub-Menu Grid (Auto-rearranged by Region)
           Row(
@@ -1037,13 +1032,7 @@ class _FortuneHubScreenState extends State<FortuneHubScreen> {
               );
             },
           ),
-          const SizedBox(height: 16),
-          AdNativeWidget(
-            wallet: widget.wallet,
-            currentRegion: widget.currentRegion,
-            margin: EdgeInsets.zero,
-          ),
-          const SizedBox(height: 30),
+          const SizedBox(height: 24),
         ],
       ),
     );

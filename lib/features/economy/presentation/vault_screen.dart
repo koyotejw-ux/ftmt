@@ -12,12 +12,14 @@ class VaultScreen extends StatefulWidget {
   final HeartWalletRepository wallet;
   final UserProfileRepository profileRepo;
   final SupportedRegion currentRegion;
+  final VoidCallback? onOpenShopTab;
 
   const VaultScreen({
     super.key,
     required this.wallet,
     required this.profileRepo,
     this.currentRegion = SupportedRegion.korea,
+    this.onOpenShopTab,
   });
 
   @override
@@ -222,11 +224,17 @@ class _VaultScreenState extends State<VaultScreen> {
                     backgroundColor: SpaceNavyTheme.goldChampagne,
                     foregroundColor: Colors.black,
                   ),
-                  onPressed: () => HeartShopBottomSheet.show(
-                    context,
-                    widget.wallet,
-                    currentRegion: widget.currentRegion,
-                  ),
+                  onPressed: () {
+                    if (widget.onOpenShopTab != null) {
+                      widget.onOpenShopTab!();
+                    } else {
+                      HeartShopBottomSheet.show(
+                        context,
+                        widget.wallet,
+                        currentRegion: widget.currentRegion,
+                      );
+                    }
+                  },
                   child: Text(
                     AppI18n.tr('nav_shop', widget.currentRegion),
                     style: const TextStyle(fontWeight: FontWeight.bold),
@@ -372,34 +380,6 @@ class _VaultScreenState extends State<VaultScreen> {
             }),
 
           const SizedBox(height: 24),
-
-          // Compliance & Legal Notices (GDPR / Terms)
-          GlassBox(
-            padding: const EdgeInsets.all(16),
-            backgroundColor: Colors.white.withValues(alpha: 0.03),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Icon(Icons.gavel, color: Colors.white60, size: 16),
-                    const SizedBox(width: 10),
-                    Text(
-                      AppI18n.tr('vault_legal_title', widget.currentRegion),
-                      style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  AppI18n.tr('vault_legal_desc', widget.currentRegion),
-                  style: const TextStyle(color: Colors.white38, fontSize: 11, height: 1.4),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 30),
         ],
       ),
     );

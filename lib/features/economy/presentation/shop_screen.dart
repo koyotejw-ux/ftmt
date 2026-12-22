@@ -108,13 +108,13 @@ class ShopScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            AppI18n.tr('watch_ad_free', currentRegion),
+                            AppI18n.tr('free_heart_station_title', currentRegion),
                             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
                           ),
                           const SizedBox(height: 3),
-                          const Text(
-                            '+2 Hearts Instantly',
-                            style: TextStyle(color: Color(0xFF9AA7C7), fontSize: 11),
+                          Text(
+                            AppI18n.tr('free_heart_station_sub', currentRegion),
+                            style: const TextStyle(color: Color(0xFF9AA7C7), fontSize: 11),
                           ),
                         ],
                       ),

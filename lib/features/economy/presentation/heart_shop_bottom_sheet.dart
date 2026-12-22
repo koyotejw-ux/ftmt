@@ -19,18 +19,22 @@ class HeartShopBottomSheet extends StatefulWidget {
     this.currentRegion = SupportedRegion.korea,
   });
 
+  static bool _isShowing = false;
+
   static void show(
     BuildContext context,
     HeartWalletRepository wallet, {
     SupportedRegion currentRegion = SupportedRegion.korea,
   }) {
+    if (_isShowing) return;
+    _isShowing = true;
     showModalBottomSheet(
       context: context,
       useRootNavigator: false,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => HeartShopBottomSheet(wallet: wallet, currentRegion: currentRegion),
-    );
+    ).whenComplete(() => _isShowing = false);
   }
 
   @override
@@ -163,13 +167,13 @@ class _HeartShopBottomSheetState extends State<HeartShopBottomSheet> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              AppI18n.tr('watch_ad_free', currentRegion),
+                              AppI18n.tr('free_heart_station_title', currentRegion),
                               style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
                             ),
                             const SizedBox(height: 3),
-                            const Text(
-                              '+2 Hearts Instantly',
-                              style: TextStyle(color: Color(0xFF9AA7C7), fontSize: 11),
+                            Text(
+                              AppI18n.tr('free_heart_station_sub', currentRegion),
+                              style: const TextStyle(color: Color(0xFF9AA7C7), fontSize: 11),
                             ),
                           ],
                         ),

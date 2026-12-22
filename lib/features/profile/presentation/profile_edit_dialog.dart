@@ -21,6 +21,8 @@ class ProfileEditDialog extends StatefulWidget {
     this.isForSelf = true,
   });
 
+  static bool _isShowing = false;
+
   static Future<void> show(
     BuildContext context, {
     required UserProfile initialProfile,
@@ -29,6 +31,8 @@ class ProfileEditDialog extends StatefulWidget {
     String? title,
     bool isForSelf = true,
   }) {
+    if (_isShowing) return Future.value();
+    _isShowing = true;
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -43,7 +47,7 @@ class ProfileEditDialog extends StatefulWidget {
         isForSelf: isForSelf,
         onSaved: onSaved,
       ),
-    );
+    ).whenComplete(() => _isShowing = false);
   }
 
   @override

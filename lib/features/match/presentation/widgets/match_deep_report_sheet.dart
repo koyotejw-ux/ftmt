@@ -28,6 +28,8 @@ class MatchDeepReportSheet extends StatefulWidget {
     this.wallet,
   });
 
+  static bool _isShowing = false;
+
   static void show(
     BuildContext context, {
     required MatchSubMenu menu,
@@ -37,6 +39,8 @@ class MatchDeepReportSheet extends StatefulWidget {
     required SupportedRegion region,
     HeartWalletRepository? wallet,
   }) {
+    if (_isShowing) return;
+    _isShowing = true;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -49,7 +53,7 @@ class MatchDeepReportSheet extends StatefulWidget {
         region: region,
         wallet: wallet,
       ),
-    );
+    ).whenComplete(() => _isShowing = false);
   }
 
   @override

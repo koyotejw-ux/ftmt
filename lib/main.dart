@@ -173,6 +173,7 @@ class _FortuneMatchMainScaffoldState extends State<FortuneMatchMainScaffold> {
         wallet: widget.wallet,
         profileRepo: widget.profileRepo,
         currentRegion: widget.currentRegion,
+        onOpenShopTab: () => setState(() => _currentIndex = 2),
       ),
       SettingsScreen(
         currentRegion: widget.currentRegion,
@@ -265,11 +266,12 @@ class _FortuneMatchMainScaffoldState extends State<FortuneMatchMainScaffold> {
         bottomNavigationBar: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            AdBannerWidget(
-              wallet: widget.wallet,
-              currentRegion: widget.currentRegion,
-              margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            ),
+            if (_currentIndex != 2)
+              AdBannerWidget(
+                wallet: widget.wallet,
+                currentRegion: widget.currentRegion,
+                margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              ),
             Container(
               decoration: BoxDecoration(
                 color: const Color(0xFF070A12).withValues(alpha: 0.95),
