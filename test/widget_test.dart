@@ -64,9 +64,14 @@ void main() {
       await repo.addHearts(2);
       expect(repo.hearts, 4);
 
-      await repo.unlockVipMasterPass();
+      expect(repo.rewardedAdRemainingToday, HeartWalletRepository.dailyRewardedAdLimit);
+      await repo.recordRewardedAdWatch();
+      expect(repo.rewardedAdRemainingToday, HeartWalletRepository.dailyRewardedAdLimit - 1);
+
+      await repo.activateVipSubscription('vip_yearly_pass');
       expect(repo.hasVipPass, isTrue);
       expect(repo.hasNoAds, isTrue);
+      expect(repo.activeVipPlanId, 'vip_yearly_pass');
     });
 
     test('Western Zodiac Match Calculation and GeoDetector integration', () {

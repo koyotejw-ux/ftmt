@@ -134,8 +134,8 @@ class _FortuneMatchMainScaffoldState extends State<FortuneMatchMainScaffold> {
         case IapProductCatalog.heartPack30:
           message = AppI18n.tr('hearts_charged_snack', widget.currentRegion).replaceAll('{count}', '30');
           break;
-        case IapProductCatalog.noAdsLifetime:
-        case IapProductCatalog.lifetimeVipMaster:
+        case IapProductCatalog.vipMonthlyPass:
+        case IapProductCatalog.vipYearlyPass:
           message = AppI18n.tr('vip_activated_snack', widget.currentRegion);
           break;
       }

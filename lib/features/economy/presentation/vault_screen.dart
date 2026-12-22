@@ -28,6 +28,19 @@ class VaultScreen extends StatefulWidget {
 
 class _VaultScreenState extends State<VaultScreen> {
   void _addNewProfile() {
+    final existing = widget.profileRepo.getSavedVaultProfiles();
+    if (!widget.wallet.hasVipPass && existing.length >= HeartWalletRepository.freeVaultLimit) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppI18n.tr('vault_limit_snack', widget.currentRegion))),
+      );
+      if (widget.onOpenShopTab != null) {
+        widget.onOpenShopTab!();
+      } else {
+        HeartShopBottomSheet.show(context, widget.wallet, currentRegion: widget.currentRegion);
+      }
+      return;
+    }
+
     ProfileEditDialog.show(
       context,
       initialProfile: UserProfile(
@@ -250,9 +263,33 @@ class _VaultScreenState extends State<VaultScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                AppI18n.tr('vault_title', widget.currentRegion),
-                style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+              Row(
+                children: [
+                  Text(
+                    AppI18n.tr('vault_title', widget.currentRegion),
+                    style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: widget.wallet.hasVipPass
+                          ? SpaceNavyTheme.goldChampagne.withValues(alpha: 0.2)
+                          : Colors.white.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      widget.wallet.hasVipPass
+                          ? 'VIP ∞'
+                          : '${vaultContacts.length}/${HeartWalletRepository.freeVaultLimit}',
+                      style: TextStyle(
+                        color: widget.wallet.hasVipPass ? SpaceNavyTheme.goldChampagne : Colors.white70,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               TextButton.icon(
                 onPressed: _addNewProfile,

@@ -7,6 +7,7 @@ import '../../ads/ad_manager.dart';
 import '../data/heart_wallet_repository.dart';
 import '../data/iap_service.dart';
 import 'iap_shop_actions.dart';
+import 'vip_subscription_card.dart';
 
 class ShopScreen extends StatelessWidget {
   final HeartWalletRepository wallet;
@@ -16,22 +17,24 @@ class ShopScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Current Balance Header Card
-          GlassBox(
-            padding: const EdgeInsets.all(20),
-            backgroundColor: const Color(0xFF141B33).withValues(alpha: 0.8),
-            child: StreamBuilder<int>(
-              stream: wallet.heartStream,
-              initialData: wallet.hearts,
-              builder: (context, snapshot) {
-                final currentHearts = snapshot.data ?? wallet.hearts;
-                return Row(
+    return StreamBuilder<int>(
+      stream: wallet.heartStream,
+      initialData: wallet.hearts,
+      builder: (context, snapshot) {
+        final currentHearts = snapshot.data ?? wallet.hearts;
+        final remainingAds = wallet.rewardedAdRemainingToday;
+
+        return SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Current Balance Header Card
+              GlassBox(
+                padding: const EdgeInsets.all(18),
+                backgroundColor: const Color(0xFF141B33).withValues(alpha: 0.8),
+                child: Row(
                   children: [
                     Container(
                       padding: const EdgeInsets.all(12),
@@ -40,9 +43,9 @@ class ShopScreen extends StatelessWidget {
                         color: Colors.pinkAccent.withValues(alpha: 0.15),
                         border: Border.all(color: Colors.pinkAccent.withValues(alpha: 0.3)),
                       ),
-                      child: const Icon(Icons.favorite, color: Colors.pinkAccent, size: 32),
+                      child: const Icon(Icons.favorite, color: Colors.pinkAccent, size: 30),
                     ),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -62,225 +65,164 @@ class ShopScreen extends StatelessWidget {
                             wallet.hasVipPass
                                 ? AppI18n.tr('vip_master_desc', currentRegion)
                                 : '$currentHearts Hearts Available',
-                            style: const TextStyle(color: Color(0xFF9AA7C7), fontSize: 13),
+                            style: const TextStyle(color: Color(0xFF9AA7C7), fontSize: 12),
                           ),
                         ],
                       ),
                     ),
                   ],
-                );
-              },
-            ),
-          ),
+                ),
+              ),
 
-          const SizedBox(height: 14),
+              const SizedBox(height: 16),
 
-          Text(
-            AppI18n.tr('shop_subtitle', currentRegion),
-            style: const TextStyle(color: Color(0xFF9AA7C7), fontSize: 12),
-          ),
+              // 1. HERO: Ultra-Low-Price VIP Subscription (Monthly / Yearly 50% OFF)
+              VipSubscriptionCard(wallet: wallet, currentRegion: currentRegion),
 
-          const SizedBox(height: 20),
+              const SizedBox(height: 16),
 
-          // 1. Free Rewarded Ad Heart Charger
-          GlassBox(
-            padding: const EdgeInsets.all(16),
-            backgroundColor: const Color(0xFF00E5FF).withValues(alpha: 0.08),
-            border: Border.all(color: const Color(0xFF00E5FF).withValues(alpha: 0.4)),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
+              // 2. Free Rewarded Ad Heart Charger (Daily cap: 3/day)
+              GlassBox(
+                padding: const EdgeInsets.all(16),
+                backgroundColor: const Color(0xFF00E5FF).withValues(alpha: 0.08),
+                border: Border.all(color: const Color(0xFF00E5FF).withValues(alpha: 0.4)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF00E5FF).withValues(alpha: 0.15),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.play_circle_fill, color: Color(0xFF00E5FF), size: 28),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF00E5FF).withValues(alpha: 0.15),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.play_circle_fill, color: Color(0xFF00E5FF), size: 26),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                AppI18n.tr('free_heart_station_title', currentRegion),
+                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                '${AppI18n.tr('free_heart_station_sub', currentRegion)} ($remainingAds/${HeartWalletRepository.dailyRewardedAdLimit})',
+                                style: const TextStyle(color: Color(0xFF9AA7C7), fontSize: 11),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            AppI18n.tr('free_heart_station_title', currentRegion),
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            AppI18n.tr('free_heart_station_sub', currentRegion),
-                            style: const TextStyle(color: Color(0xFF9AA7C7), fontSize: 11),
-                          ),
-                        ],
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: remainingAds > 0 ? const Color(0xFF00E5FF) : Colors.white12,
+                          foregroundColor: remainingAds > 0 ? Colors.black : Colors.white54,
+                          padding: const EdgeInsets.symmetric(vertical: 11),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          elevation: remainingAds > 0 ? 2 : 0,
+                        ),
+                        onPressed: () async {
+                          if (!wallet.canWatchRewardedAdToday) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(AppI18n.tr('rewarded_limit_reached', currentRegion))),
+                            );
+                            return;
+                          }
+                          final rewarded = await AdManager.instance.showRewardedAd(context, region: currentRegion);
+                          if (rewarded) {
+                            await wallet.addHearts(2);
+                            await wallet.recordRewardedAdWatch();
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    AppI18n.tr('hearts_charged_snack', currentRegion).replaceAll('{count}', '2'),
+                                  ),
+                                ),
+                              );
+                            }
+                          }
+                        },
+                        icon: const Icon(Icons.video_collection_outlined, size: 18),
+                        label: Text(
+                          AppI18n.tr('watch_ad_free', currentRegion),
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                        ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF00E5FF),
-                      foregroundColor: Colors.black,
-                      padding: const EdgeInsets.symmetric(vertical: 11),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                      elevation: 2,
-                    ),
-                    onPressed: () async {
-                      final rewarded = await AdManager.instance.showRewardedAd(context, region: currentRegion);
-                      if (rewarded) {
-                        await wallet.addHearts(2);
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                AppI18n.tr('hearts_charged_snack', currentRegion).replaceAll('{count}', '2'),
-                              ),
-                            ),
-                          );
-                        }
-                      }
-                    },
-                    icon: const Icon(Icons.video_collection_outlined, size: 18),
-                    label: Text(
-                      AppI18n.tr('watch_ad_free', currentRegion),
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+              ),
+
+              const SizedBox(height: 16),
+
+              // 3. One-Time Heart Packs (Price Anchors highlighting VIP subscription value)
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildIapCard(
+                      title: AppI18n.tr('heart_pack_10', currentRegion),
+                      price: IapService.instance.getDisplayPrice(
+                        IapProductCatalog.heartPack10,
+                        currentRegion == SupportedRegion.korea ? '₩1,500' : '\$0.99',
+                      ),
+                      currentRegion: currentRegion,
+                      onBuy: () => IapShopActions.launchPurchase(
+                        context,
+                        productId: IapProductCatalog.heartPack10,
+                        currentRegion: currentRegion,
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 16),
-
-          // 2. IAP Heart Packs
-          Row(
-            children: [
-              Expanded(
-                child: _buildIapCard(
-                  title: AppI18n.tr('heart_pack_10', currentRegion),
-                  price: IapService.instance.getDisplayPrice(
-                    IapProductCatalog.heartPack10,
-                    '${currentRegion.currencySymbol} 1.5K (\$0.99)',
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _buildIapCard(
+                      title: AppI18n.tr('heart_pack_30', currentRegion),
+                      price: IapService.instance.getDisplayPrice(
+                        IapProductCatalog.heartPack30,
+                        currentRegion == SupportedRegion.korea ? '₩3,300' : '\$2.49',
+                      ),
+                      currentRegion: currentRegion,
+                      onBuy: () => IapShopActions.launchPurchase(
+                        context,
+                        productId: IapProductCatalog.heartPack30,
+                        currentRegion: currentRegion,
+                      ),
+                    ),
                   ),
-                  isPopular: false,
-                  currentRegion: currentRegion,
-                  onBuy: () => IapShopActions.launchPurchase(
-                    context,
-                    productId: IapProductCatalog.heartPack10,
-                    currentRegion: currentRegion,
-                  ),
-                ),
+                ],
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildIapCard(
-                  title: AppI18n.tr('heart_pack_30', currentRegion),
-                  price: IapService.instance.getDisplayPrice(
-                    IapProductCatalog.heartPack30,
-                    '${currentRegion.currencySymbol} 3.3K (\$2.49)',
-                  ),
-                  isPopular: true,
-                  currentRegion: currentRegion,
-                  onBuy: () => IapShopActions.launchPurchase(
-                    context,
-                    productId: IapProductCatalog.heartPack30,
-                    currentRegion: currentRegion,
-                  ),
-                ),
-              ),
+
+              const SizedBox(height: 12),
+              IapShopActions.buildRestoreButton(context, currentRegion: currentRegion),
+              const SizedBox(height: 24),
             ],
           ),
-
-          const SizedBox(height: 16),
-
-          // 3. Lifetime VIP Master Pass
-          GlassBox(
-            padding: const EdgeInsets.all(18),
-            backgroundColor: const Color(0xFFE5C07B).withValues(alpha: 0.12),
-            border: Border.all(color: SpaceNavyTheme.goldChampagne, width: 1.5),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Icon(Icons.workspace_premium, color: SpaceNavyTheme.goldChampagne, size: 32),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        AppI18n.tr('vip_master_title', currentRegion),
-                        style: const TextStyle(color: SpaceNavyTheme.goldChampagne, fontWeight: FontWeight.bold, fontSize: 16),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  AppI18n.tr('vip_master_desc', currentRegion),
-                  style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.4),
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: SpaceNavyTheme.goldChampagne,
-                      foregroundColor: Colors.black,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                    onPressed: () => IapShopActions.launchPurchase(
-                      context,
-                      productId: IapProductCatalog.lifetimeVipMaster,
-                      currentRegion: currentRegion,
-                    ),
-                    child: Text(
-                      '${AppI18n.tr('buy_button', currentRegion)} (${IapService.instance.getDisplayPrice(IapProductCatalog.lifetimeVipMaster, '${currentRegion.currencySymbol} 9.99')})',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 12),
-          IapShopActions.buildRestoreButton(context, currentRegion: currentRegion),
-          const SizedBox(height: 24),
-        ],
-      ),
+        );
+      },
     );
   }
 
   Widget _buildIapCard({
     required String title,
     required String price,
-    required bool isPopular,
     required SupportedRegion currentRegion,
     required VoidCallback onBuy,
   }) {
     return GlassBox(
       padding: const EdgeInsets.all(14),
-      border: isPopular ? Border.all(color: SpaceNavyTheme.goldChampagne) : null,
       child: Column(
         children: [
-          if (isPopular)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: SpaceNavyTheme.goldChampagne,
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: const Text('BEST VALUE', style: TextStyle(color: Colors.black, fontSize: 9, fontWeight: FontWeight.bold)),
-            ),
-          const SizedBox(height: 6),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
@@ -290,13 +232,13 @@ class ShopScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          Text(price, style: const TextStyle(color: Color(0xFF9AA7C7), fontSize: 11)),
+          Text(price, style: const TextStyle(color: Color(0xFF9AA7C7), fontSize: 12, fontWeight: FontWeight.w600)),
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
             child: OutlinedButton(
               style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: SpaceNavyTheme.goldChampagne),
+                side: const BorderSide(color: SpaceNavyTheme.goldBorder),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
               ),

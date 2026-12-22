@@ -334,16 +334,11 @@ class _MatchDeepReportSheetState extends State<MatchDeepReportSheet> {
                                     onPressed: () async {
                                       final messenger = ScaffoldMessenger.of(context);
                                       final rewarded = await AdManager.instance.showRewardedInterstitialAd(context, region: region);
-                                      if (rewarded) {
-                                        if (widget.wallet != null) {
-                                          await widget.wallet!.addHearts(1);
-                                        }
-                                        if (mounted) {
-                                          setState(() => _isGoldenKeyUnlocked = true);
-                                          messenger.showSnackBar(
-                                            const SnackBar(content: Text('✨ 황금 비결이 잠금 해제되었습니다! (+하트 1개 지급)')),
-                                          );
-                                        }
+                                      if (rewarded && mounted) {
+                                        setState(() => _isGoldenKeyUnlocked = true);
+                                        messenger.showSnackBar(
+                                          const SnackBar(content: Text('✨ 황금 비결이 잠금 해제되었습니다!')),
+                                        );
                                       }
                                     },
                                     icon: const Icon(Icons.video_collection_rounded, size: 16),

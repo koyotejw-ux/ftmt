@@ -788,16 +788,11 @@ class _FortuneDetailScreenState extends State<FortuneDetailScreen> {
                         onPressed: () async {
                           final messenger = ScaffoldMessenger.of(context);
                           final rewarded = await AdManager.instance.showRewardedInterstitialAd(context, region: region);
-                          if (rewarded) {
-                            if (wallet != null) {
-                              await wallet!.addHearts(1);
-                            }
-                            if (mounted) {
-                              setState(() => _isSecretUnlocked = true);
-                              messenger.showSnackBar(
-                                const SnackBar(content: Text('✨ 시크릿 비책이 성공적으로 잠금 해제되었습니다! (+하트 1개 지급)')),
-                              );
-                            }
+                          if (rewarded && mounted) {
+                            setState(() => _isSecretUnlocked = true);
+                            messenger.showSnackBar(
+                              const SnackBar(content: Text('✨ 시크릿 비책이 잠금 해제되었습니다!')),
+                            );
                           }
                         },
                         icon: const Icon(Icons.video_collection_rounded, size: 18),
