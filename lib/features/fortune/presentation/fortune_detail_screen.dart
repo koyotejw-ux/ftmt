@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../core/astronomy/daily_transit_engine.dart';
@@ -759,150 +760,227 @@ class _FortuneDetailScreenState extends State<FortuneDetailScreen> {
           ],
         ),
         const SizedBox(height: 10),
-        if (!isRevealed)
-          GlassBox(
-            backgroundColor: const Color(0xFF141B33).withValues(alpha: 0.85),
-            border: Border.all(color: SpaceNavyTheme.goldChampagne.withValues(alpha: 0.6)),
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              children: [
-                const Icon(Icons.lock_person_outlined, color: SpaceNavyTheme.goldChampagne, size: 40),
-                const SizedBox(height: 12),
-                Text(
-                  AppI18n.tr('secret_vip_key_locked_desc', region),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Color(0xFFD6DFEF), fontSize: 13, height: 1.5),
-                ),
-                const SizedBox(height: 18),
-                Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF00E5FF),
-                          foregroundColor: Colors.black,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                          elevation: 3,
-                        ),
-                        onPressed: () async {
-                          final messenger = ScaffoldMessenger.of(context);
-                          final rewarded = await AdManager.instance.showRewardedInterstitialAd(context, region: region);
-                          if (rewarded && mounted) {
-                            setState(() => _isSecretUnlocked = true);
-                            messenger.showSnackBar(
-                              const SnackBar(content: Text('✨ 시크릿 비책이 잠금 해제되었습니다!')),
-                            );
-                          }
-                        },
-                        icon: const Icon(Icons.video_collection_rounded, size: 18),
-                        label: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            AppI18n.tr('unlock_with_ad_btn', region),
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-                          ),
+        Builder(
+          builder: (context) {
+            final unlockedContent = GlassBox(
+              backgroundColor: const Color(0xFF0F1528).withValues(alpha: 0.9),
+              border: Border.all(color: SpaceNavyTheme.goldChampagne, width: 1.5),
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.lock_open_rounded, color: Color(0xFF00E5FF), size: 20),
+                      const SizedBox(width: 8),
+                      const Text(
+                        'CELESTIAL SECRET UNLOCKED',
+                        style: TextStyle(
+                          color: Color(0xFF00E5FF),
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                          letterSpacing: 1.0,
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: SpaceNavyTheme.goldChampagne,
-                          foregroundColor: Colors.black,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                          elevation: 3,
-                        ),
-                        onPressed: () async {
-                          if (wallet != null && (wallet!.hearts > 0 || wallet!.hasVipPass)) {
-                            await wallet!.consumeHeart();
-                            if (mounted) {
-                              setState(() => _isSecretUnlocked = true);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('❤️ 하트 1개로 시크릿 비책을 열람했습니다.')),
-                              );
-                            }
-                          } else {
-                            if (wallet != null) {
-                              HeartShopBottomSheet.show(context, wallet!, currentRegion: region);
-                            }
-                          }
-                        },
-                        icon: const Icon(Icons.favorite, size: 18),
-                        label: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            AppI18n.tr('unlock_with_heart_btn', region),
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-                          ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  _buildSecretAttributeRow(Icons.explore, AppI18n.tr('lucky_direction', region), luckyDir, const Color(0xFF00E5FF)),
+                  const SizedBox(height: 10),
+                  _buildSecretAttributeRow(Icons.format_list_numbered, AppI18n.tr('lucky_numbers', region), luckyNums, const Color(0xFFE5C07B)),
+                  const SizedBox(height: 10),
+                  _buildSecretAttributeRow(Icons.palette, AppI18n.tr('lucky_color', region), luckyColor, const Color(0xFFFF4081)),
+                  const SizedBox(height: 16),
+                  const Divider(color: Colors.white12),
+                  const SizedBox(height: 12),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.shield_moon_sharp, color: SpaceNavyTheme.goldChampagne, size: 20),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              region == SupportedRegion.korea ? '🛡️ 오늘의 귀인 & 위기 탈출 처방' : '🛡️ Crisis Navigation Secret',
+                              style: const TextStyle(color: SpaceNavyTheme.goldChampagne, fontWeight: FontWeight.bold, fontSize: 13),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              transit.actionTip,
+                              style: const TextStyle(color: Color(0xFFF0F4FC), fontSize: 13, height: 1.5),
+                            ),
+                          ],
                         ),
                       ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+
+            if (isRevealed) return unlockedContent;
+
+            // Curiosity-maximizing Blur Teaser overlay
+            return ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  IgnorePointer(
+                    child: ImageFiltered(
+                      imageFilter: ImageFilter.blur(sigmaX: 5.5, sigmaY: 5.5),
+                      child: unlockedContent,
                     ),
-                  ],
-                ),
-              ],
-            ),
-          )
-        else
-          GlassBox(
-            backgroundColor: const Color(0xFF0F1528).withValues(alpha: 0.9),
-            border: Border.all(color: SpaceNavyTheme.goldChampagne, width: 1.5),
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Icon(Icons.lock_open_rounded, color: Color(0xFF00E5FF), size: 20),
-                    const SizedBox(width: 8),
-                    const Text(
-                      'CELESTIAL SECRET UNLOCKED',
-                      style: TextStyle(
-                        color: Color(0xFF00E5FF),
-                        fontWeight: FontWeight.w800,
-                        fontSize: 12,
-                        letterSpacing: 1.0,
+                  ),
+                  Positioned.fill(
+                    child: Container(
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            const Color(0xFF070A12).withValues(alpha: 0.55),
+                            const Color(0xFF0D1224).withValues(alpha: 0.88),
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: SpaceNavyTheme.goldChampagne.withValues(alpha: 0.7), width: 1.4),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                _buildSecretAttributeRow(Icons.explore, AppI18n.tr('lucky_direction', region), luckyDir, const Color(0xFF00E5FF)),
-                const SizedBox(height: 10),
-                _buildSecretAttributeRow(Icons.format_list_numbered, AppI18n.tr('lucky_numbers', region), luckyNums, const Color(0xFFE5C07B)),
-                const SizedBox(height: 10),
-                _buildSecretAttributeRow(Icons.palette, AppI18n.tr('lucky_color', region), luckyColor, const Color(0xFFFF4081)),
-                const SizedBox(height: 16),
-                const Divider(color: Colors.white12),
-                const SizedBox(height: 12),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(Icons.shield_moon_sharp, color: SpaceNavyTheme.goldChampagne, size: 20),
-                    const SizedBox(width: 10),
-                    Expanded(
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            region == SupportedRegion.korea ? '🛡️ 오늘의 귀인 & 위기 탈출 처방' : '🛡️ Crisis Navigation Secret',
-                            style: const TextStyle(color: SpaceNavyTheme.goldChampagne, fontWeight: FontWeight.bold, fontSize: 13),
+                            AppI18n.tr('blur_teaser_headline', region),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: SpaceNavyTheme.goldChampagne,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w900,
+                            ),
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: 8),
                           Text(
-                            transit.actionTip,
-                            style: const TextStyle(color: Color(0xFFF0F4FC), fontSize: 13, height: 1.5),
+                            AppI18n.tr('secret_vip_key_locked_desc', region),
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Color(0xFFD6DFEF), fontSize: 12, height: 1.4),
+                          ),
+                          const SizedBox(height: 14),
+                          SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: SpaceNavyTheme.goldChampagne,
+                                foregroundColor: Colors.black,
+                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                elevation: 4,
+                              ),
+                              onPressed: () {
+                                if (wallet != null) {
+                                  HeartShopBottomSheet.show(context, wallet!, currentRegion: region);
+                                }
+                              },
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  AppI18n.tr('blur_unlock_vip_cta', region),
+                                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: Colors.white,
+                                    side: const BorderSide(color: SpaceNavyTheme.goldBorder),
+                                    padding: const EdgeInsets.symmetric(vertical: 10),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  ),
+                                  onPressed: () async {
+                                    if (wallet != null && wallet!.canAfford(HeartWalletRepository.secretUnlockCost)) {
+                                      await wallet!.consumeHeart(cost: HeartWalletRepository.secretUnlockCost);
+                                      if (mounted) {
+                                        setState(() => _isSecretUnlocked = true);
+                                      }
+                                    } else if (wallet != null) {
+                                      HeartShopBottomSheet.show(context, wallet!, currentRegion: region);
+                                    }
+                                  },
+                                  icon: const Icon(Icons.favorite, color: Colors.pinkAccent, size: 15),
+                                  label: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      '${AppI18n.tr('blur_unlock_hearts_btn', region)} (${wallet?.hearts ?? 0}/${HeartWalletRepository.secretUnlockCost})',
+                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: const Color(0xFF00E5FF),
+                                    side: BorderSide(color: const Color(0xFF00E5FF).withValues(alpha: 0.6)),
+                                    padding: const EdgeInsets.symmetric(vertical: 10),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  ),
+                                  onPressed: () async {
+                                    final messenger = ScaffoldMessenger.of(context);
+                                    if (wallet != null && !wallet!.canWatchRewardedAdToday) {
+                                      messenger.showSnackBar(
+                                        SnackBar(content: Text(AppI18n.tr('rewarded_limit_reached', region))),
+                                      );
+                                      HeartShopBottomSheet.show(context, wallet!, currentRegion: region);
+                                      return;
+                                    }
+                                    final rewarded = await AdManager.instance.showRewardedInterstitialAd(context, region: region);
+                                    if (rewarded && wallet != null) {
+                                      await wallet!.addHearts(HeartWalletRepository.rewardedAdHearts);
+                                      await wallet!.recordRewardedAdWatch();
+                                      if (mounted) {
+                                        setState(() {});
+                                        messenger.showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              AppI18n.tr('hearts_charged_snack', region)
+                                                  .replaceAll('{count}', '${HeartWalletRepository.rewardedAdHearts}'),
+                                            ),
+                                          ),
+                                        );
+                                      }
+                                    }
+                                  },
+                                  icon: const Icon(Icons.play_circle_outline, size: 15),
+                                  label: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      AppI18n.tr('watch_ad_free', region),
+                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
                     ),
-                  ],
-                ),
-              ],
-            ),
-          ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
       ],
     );
   }

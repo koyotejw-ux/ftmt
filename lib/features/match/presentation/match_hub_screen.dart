@@ -200,7 +200,7 @@ class _MatchHubScreenState extends State<MatchHubScreen>
       }
     }
 
-    if (widget.wallet.hearts <= 0 && !widget.wallet.hasVipPass) {
+    if (!widget.wallet.canAfford(HeartWalletRepository.readingCost)) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppI18n.tr('out_of_hearts_title', widget.currentRegion))),
       );
@@ -214,7 +214,7 @@ class _MatchHubScreenState extends State<MatchHubScreen>
       isNoAds: widget.wallet.hasNoAds,
       region: widget.currentRegion,
       onComplete: () async {
-        await widget.wallet.consumeHeart();
+        await widget.wallet.consumeHeart(cost: HeartWalletRepository.readingCost);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(

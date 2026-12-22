@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../../../core/localization/app_i18n.dart';
 import '../../../../core/localization/geo_detector.dart';
@@ -301,88 +302,153 @@ class _MatchDeepReportSheetState extends State<MatchDeepReportSheet> {
                         content: _generateGoldenKey(),
                       )
                     else
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF141B33).withValues(alpha: 0.9),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: SpaceNavyTheme.goldChampagne.withValues(alpha: 0.5)),
-                        ),
-                        child: Column(
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: Stack(
+                          alignment: Alignment.center,
                           children: [
-                            const Icon(Icons.lock_clock, color: SpaceNavyTheme.goldChampagne, size: 36),
-                            const SizedBox(height: 10),
-                            Text(
-                              region == SupportedRegion.korea
-                                  ? '✨ 두 분의 인연을 황금빛으로 이끄는 단 하나의 절대 비결이 잠겨 있습니다.'
-                                  : '✨ The Golden Secret to eternal harmony is locked.',
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(color: Color(0xFFD6DFEF), fontSize: 13, height: 1.4),
+                            IgnorePointer(
+                              child: ImageFiltered(
+                                imageFilter: ImageFilter.blur(sigmaX: 5.5, sigmaY: 5.5),
+                                child: _buildInsightCard(
+                                  borderColor: const Color(0xFFFF4081).withValues(alpha: 0.4),
+                                  content: _generateGoldenKey(),
+                                ),
+                              ),
                             ),
-                            const SizedBox(height: 14),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: ElevatedButton.icon(
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: const Color(0xFF00E5FF),
-                                      foregroundColor: Colors.black,
-                                      padding: const EdgeInsets.symmetric(vertical: 10),
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                    ),
-                                    onPressed: () async {
-                                      final messenger = ScaffoldMessenger.of(context);
-                                      final rewarded = await AdManager.instance.showRewardedInterstitialAd(context, region: region);
-                                      if (rewarded && mounted) {
-                                        setState(() => _isGoldenKeyUnlocked = true);
-                                        messenger.showSnackBar(
-                                          const SnackBar(content: Text('✨ 황금 비결이 잠금 해제되었습니다!')),
-                                        );
-                                      }
-                                    },
-                                    icon: const Icon(Icons.video_collection_rounded, size: 16),
-                                    label: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: Text(
-                                        AppI18n.tr('unlock_with_ad_btn', region),
-                                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
+                            Positioned.fill(
+                              child: Container(
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      const Color(0xFF070A12).withValues(alpha: 0.55),
+                                      const Color(0xFF0D1224).withValues(alpha: 0.9),
+                                    ],
+                                  ),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(color: SpaceNavyTheme.goldChampagne.withValues(alpha: 0.7)),
+                                ),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      AppI18n.tr('blur_teaser_headline', region),
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        color: SpaceNavyTheme.goldChampagne,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w900,
                                       ),
                                     ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: ElevatedButton.icon(
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: SpaceNavyTheme.goldChampagne,
-                                      foregroundColor: Colors.black,
-                                      padding: const EdgeInsets.symmetric(vertical: 10),
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                    ),
-                                    onPressed: () async {
-                                      if (widget.wallet != null && (widget.wallet!.hearts > 0 || widget.wallet!.hasVipPass)) {
-                                        await widget.wallet!.consumeHeart();
-                                        if (mounted) {
-                                          setState(() => _isGoldenKeyUnlocked = true);
-                                        }
-                                      } else {
-                                        if (widget.wallet != null) {
-                                          HeartShopBottomSheet.show(context, widget.wallet!, currentRegion: region);
-                                        }
-                                      }
-                                    },
-                                    icon: const Icon(Icons.favorite, size: 16),
-                                    label: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: Text(
-                                        AppI18n.tr('unlock_with_heart_btn', region),
-                                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
+                                    const SizedBox(height: 10),
+                                    SizedBox(
+                                      width: double.infinity,
+                                      child: ElevatedButton(
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: SpaceNavyTheme.goldChampagne,
+                                          foregroundColor: Colors.black,
+                                          padding: const EdgeInsets.symmetric(vertical: 10),
+                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                        ),
+                                        onPressed: () {
+                                          if (widget.wallet != null) {
+                                            HeartShopBottomSheet.show(context, widget.wallet!, currentRegion: region);
+                                          }
+                                        },
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Text(
+                                            AppI18n.tr('blur_unlock_vip_cta', region),
+                                            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12),
+                                          ),
+                                        ),
                                       ),
                                     ),
-                                  ),
+                                    const SizedBox(height: 8),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: OutlinedButton.icon(
+                                            style: OutlinedButton.styleFrom(
+                                              foregroundColor: Colors.white,
+                                              side: const BorderSide(color: SpaceNavyTheme.goldBorder),
+                                              padding: const EdgeInsets.symmetric(vertical: 8),
+                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                            ),
+                                            onPressed: () async {
+                                              if (widget.wallet != null &&
+                                                  widget.wallet!.canAfford(HeartWalletRepository.secretUnlockCost)) {
+                                                await widget.wallet!.consumeHeart(cost: HeartWalletRepository.secretUnlockCost);
+                                                if (mounted) {
+                                                  setState(() => _isGoldenKeyUnlocked = true);
+                                                }
+                                              } else if (widget.wallet != null) {
+                                                HeartShopBottomSheet.show(context, widget.wallet!, currentRegion: region);
+                                              }
+                                            },
+                                            icon: const Icon(Icons.favorite, color: Colors.pinkAccent, size: 14),
+                                            label: FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              child: Text(
+                                                '${AppI18n.tr('blur_unlock_hearts_btn', region)} (${widget.wallet?.hearts ?? 0}/${HeartWalletRepository.secretUnlockCost})',
+                                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 10),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: OutlinedButton.icon(
+                                            style: OutlinedButton.styleFrom(
+                                              foregroundColor: const Color(0xFF00E5FF),
+                                              side: BorderSide(color: const Color(0xFF00E5FF).withValues(alpha: 0.6)),
+                                              padding: const EdgeInsets.symmetric(vertical: 8),
+                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                            ),
+                                            onPressed: () async {
+                                              final messenger = ScaffoldMessenger.of(context);
+                                              if (widget.wallet != null && !widget.wallet!.canWatchRewardedAdToday) {
+                                                messenger.showSnackBar(
+                                                  SnackBar(content: Text(AppI18n.tr('rewarded_limit_reached', region))),
+                                                );
+                                                HeartShopBottomSheet.show(context, widget.wallet!, currentRegion: region);
+                                                return;
+                                              }
+                                              final rewarded = await AdManager.instance.showRewardedInterstitialAd(context, region: region);
+                                              if (rewarded && widget.wallet != null) {
+                                                await widget.wallet!.addHearts(HeartWalletRepository.rewardedAdHearts);
+                                                await widget.wallet!.recordRewardedAdWatch();
+                                                if (mounted) {
+                                                  setState(() {});
+                                                  messenger.showSnackBar(
+                                                    SnackBar(
+                                                      content: Text(
+                                                        AppI18n.tr('hearts_charged_snack', region)
+                                                            .replaceAll('{count}', '${HeartWalletRepository.rewardedAdHearts}'),
+                                                      ),
+                                                    ),
+                                                  );
+                                                }
+                                              }
+                                            },
+                                            icon: const Icon(Icons.play_circle_outline, size: 14),
+                                            label: FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              child: Text(
+                                                AppI18n.tr('watch_ad_free', region),
+                                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 10),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
                                 ),
-                              ],
+                              ),
                             ),
                           ],
                         ),

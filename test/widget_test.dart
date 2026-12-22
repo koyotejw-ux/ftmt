@@ -53,16 +53,22 @@ void main() {
     });
 
     test('Heart Wallet Repository lifecycle', () async {
-      SharedPreferences.setMockInitialValues({'fm_heart_balance': 3});
+      SharedPreferences.setMockInitialValues({});
       final repo = await HeartWalletRepository.create();
 
-      expect(repo.hearts, 3);
+      expect(repo.hearts, HeartWalletRepository.initialHearts);
       final consumed = await repo.consumeHeart();
       expect(consumed, isTrue);
-      expect(repo.hearts, 2);
+      expect(repo.hearts, 0);
+      expect(repo.canAfford(HeartWalletRepository.readingCost), isFalse);
 
-      await repo.addHearts(2);
-      expect(repo.hearts, 4);
+      await repo.addHearts(HeartWalletRepository.rewardedAdHearts);
+      expect(repo.hearts, 1);
+      expect(repo.canAfford(HeartWalletRepository.readingCost), isFalse);
+
+      await repo.addHearts(HeartWalletRepository.rewardedAdHearts);
+      expect(repo.hearts, 2);
+      expect(repo.canAfford(HeartWalletRepository.readingCost), isTrue);
 
       expect(repo.rewardedAdRemainingToday, HeartWalletRepository.dailyRewardedAdLimit);
       await repo.recordRewardedAdWatch();
@@ -71,6 +77,7 @@ void main() {
       await repo.activateVipSubscription('vip_yearly_pass');
       expect(repo.hasVipPass, isTrue);
       expect(repo.hasNoAds, isTrue);
+      expect(repo.canAfford(HeartWalletRepository.secretUnlockCost), isTrue);
       expect(repo.activeVipPlanId, 'vip_yearly_pass');
     });
 

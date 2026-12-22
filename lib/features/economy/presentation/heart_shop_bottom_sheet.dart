@@ -203,13 +203,14 @@ class _HeartShopBottomSheetState extends State<HeartShopBottomSheet> {
                         Navigator.of(context).pop();
                         final rewarded = await AdManager.instance.showRewardedAd(context, region: currentRegion);
                         if (rewarded) {
-                          await wallet.addHearts(2);
+                          await wallet.addHearts(HeartWalletRepository.rewardedAdHearts);
                           await wallet.recordRewardedAdWatch();
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
-                                  AppI18n.tr('hearts_charged_snack', currentRegion).replaceAll('{count}', '2'),
+                                  AppI18n.tr('hearts_charged_snack', currentRegion)
+                                      .replaceAll('{count}', '${HeartWalletRepository.rewardedAdHearts}'),
                                 ),
                               ),
                             );

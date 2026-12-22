@@ -673,19 +673,19 @@ class _SimulatedRewardedDialogState extends State<_SimulatedRewardedDialog> {
     final lang = widget.region?.languageCode ?? 'en';
     switch (lang) {
       case 'ko':
-        return '영상을 끝까지 시청하시면 하트 2개가 즉시 지급됩니다.';
+        return '영상을 끝까지 시청하시면 하트 1개가 지급됩니다.';
       case 'ja':
-        return '動画を最後まで視聴するとハート2個が即座に付与されます。';
+        return '動画を最後まで視聴するとハート1個が付与されます。';
       case 'de':
-        return 'Sieh das Video bis zum Ende an, um sofort 2 Herzen zu erhalten.';
+        return 'Sieh das Video bis zum Ende an, um 1 Herz zu erhalten.';
       case 'fr':
-        return 'Regardez la vidéo jusqu’à la fin pour recevoir instantanément 2 cœurs.';
+        return 'Regardez la vidéo jusqu’à la fin pour recevoir 1 cœur.';
       case 'es':
-        return 'Mira el video completo para recibir 2 corazones al instante.';
+        return 'Mira el video completo para recibir 1 corazón.';
       case 'it':
-        return 'Guarda l’intero video per ricevere subito 2 cuori.';
+        return 'Guarda l’intero video per ricevere 1 cuore.';
       default:
-        return 'Watch the full video to receive 2 Hearts instantly.';
+        return 'Watch the full video to receive 1 Heart.';
     }
   }
 
@@ -713,19 +713,19 @@ class _SimulatedRewardedDialogState extends State<_SimulatedRewardedDialog> {
     final lang = widget.region?.languageCode ?? 'en';
     switch (lang) {
       case 'ko':
-        return '하트 2개 받기';
+        return '하트 1개 받기';
       case 'ja':
-        return 'ハート2個を受け取る';
+        return 'ハート1個を受け取る';
       case 'de':
-        return '2 Herzen erhalten';
+        return '1 Herz erhalten';
       case 'fr':
-        return 'Réclamer 2 Cœurs';
+        return 'Réclamer 1 Cœur';
       case 'es':
-        return 'Reclamar 2 Corazones';
+        return 'Reclamar 1 Corazón';
       case 'it':
-        return 'Riscatta 2 Cuori';
+        return 'Riscatta 1 Cuore';
       default:
-        return 'Claim 2 Hearts';
+        return 'Claim 1 Heart';
     }
   }
 

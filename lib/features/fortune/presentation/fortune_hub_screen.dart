@@ -143,8 +143,8 @@ class _FortuneHubScreenState extends State<FortuneHubScreen> {
     FortuneSubMenu? menu,
     List<dynamic>? tarotCards,
   }) async {
-    // Check heart balance
-    if (widget.wallet.hearts <= 0 && !widget.wallet.hasVipPass) {
+    // Check heart balance (requires readingCost = 2 hearts for non-VIP)
+    if (!widget.wallet.canAfford(HeartWalletRepository.readingCost)) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppI18n.tr('out_of_hearts_title', widget.currentRegion))),
       );
@@ -163,7 +163,7 @@ class _FortuneHubScreenState extends State<FortuneHubScreen> {
           context,
           region: widget.currentRegion,
           onFinished: () async {
-            await widget.wallet.consumeHeart();
+            await widget.wallet.consumeHeart(cost: HeartWalletRepository.readingCost);
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
